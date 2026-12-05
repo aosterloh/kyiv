@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Clean Light (Default) & Dark Theme with Ukraine Flag Accents (#0057B7 / #FFD700)
+   ========================================================================== */
+:root {
+  --bg-page: #faf9f6;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f4f9;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --border-color: #e2e8f0;
+
+  /* Ukraine Flag Colors */
+  --ua-blue: #0057b7;
+  --ua-blue-hover: #004494;
+  --ua-yellow: #ffd700;
+  --ua-yellow-dark: #eab308;
+
+  --accent-primary: #0057b7;
+  --accent-primary-fg: #ffffff;
+  --accent-primary-soft: rgba(0, 87, 183, 0.1);
+  --accent-text: #0057b7;
+  --accent-secondary: #d99b00;
+  --accent-secondary-soft: rgba(255, 215, 0, 0.22);
+  --hero-gradient-top: #ebf3fe;
+  --hero-glow-1: rgba(255, 215, 0, 0.28);
+  --hero-glow-2: rgba(0, 87, 183, 0.14);
+}
+
+.dark {
+  --bg-page: #0b1120;
+  --bg-surface: #131c31;
+  --bg-subtle: #1e293b;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --border-color: #24324a;
+
+  --ua-blue: #1d6fd6;
+  --ua-blue-hover: #257be8;
+  --ua-yellow: #ffd700;
+  --ua-yellow-dark: #facc15;
+
+  --accent-primary: #0057b7;
+  --accent-primary-fg: #ffd700;
+  --accent-primary-soft: rgba(56, 189, 248, 0.15);
+  --accent-text: #60a5fa;
+  --accent-secondary: #ffd700;
+  --accent-secondary-soft: rgba(255, 215, 0, 0.16);
+  --hero-gradient-top: #0f2142;
+  --hero-glow-1: rgba(255, 215, 0, 0.16);
+  --hero-glow-2: rgba(0, 87, 183, 0.3);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle Ukraine Flag Top Ribbon */
+.ua-ribbon {
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    #0057b7 0%,
+    #0057b7 50%,
+    #ffd700 50%,
+    #ffd700 100%
+  );
+}
+
+/* Primary Button with Ukraine Blue & Sunflower Yellow Accent */
+.btn-ua-primary {
+  background-color: #0057b7;
+  color: #ffffff;
+  border-bottom: 2px solid #ffd700;
+  transition: background-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+}
+
+.btn-ua-primary:hover {
+  background-color: #004696;
+}
+
+.dark .btn-ua-primary {
+  background-color: #0057b7;
+  color: #ffd700;
+  border-bottom: 2px solid #ffd700;
+}
+
+.dark .btn-ua-primary:hover {
+  background-color: #0a66cc;
+}
+
+/* Sunflower Yellow Secondary Action Button */
+.btn-ua-gold {
+  background-color: #ffd700;
+  color: #0b192c;
+  transition: background-color 0.18s ease, transform 0.15s ease;
+}
+
+.btn-ua-gold:hover {
+  background-color: #f5c400;
+}
