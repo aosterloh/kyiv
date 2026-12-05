@@ -18,7 +18,7 @@ const DEFAULT_GALLERY: GalleryData = {
       title: "Weihnachten 2026",
       year: 2026,
       description:
-        "Aktuelle Aktion – rund 7.000 Päckchen von 45 Münchner Schulen für Kyiv",
+        "Aktuelle Aktion – rund 5.500 Päckchen von 45 Münchner Schulen für Kyiv",
       createdAt: "2026-12-01T10:00:00.000Z",
     },
   ],

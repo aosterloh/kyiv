@@ -83,7 +83,7 @@ export function HeroSection({ realPhotoCount }: HeroSectionProps) {
             </div>
             <div>
               <div className="text-xl font-bold text-[var(--text-primary)]">
-                ~7.000 Päckchen
+                ~5.500 Päckchen
               </div>
               <div className="text-xs text-[var(--text-secondary)]">
                 Weihnachtsaktion 2026 (2.200 in 2025)

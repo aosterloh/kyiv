@@ -63,7 +63,7 @@ export function ProjectStory() {
             Journalist Michael Watzke persönlich an eine Grundschule in Kyiv
             brachte. 2025 waren es bereits 2.200 Pakete – und 2026 packen
             Schülerinnen und Schüler von rund 45 Münchner Schulen etwa{" "}
-            <strong>7.000 Weihnachtspäckchen</strong> (jeweils mit Stofftier,
+            <strong>5.500 Weihnachtspäckchen</strong> (jeweils mit Stofftier,
             Buntstiften oder kleinem Spiel, Süßigkeiten und einem persönlichen
             Weihnachtsbrief). Ehrenamtliche Helfer bringen die Päckchen im
             Advent persönlich in unsere Partnerstadt Kyiv.
