@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
       ok: true,
       importedCount: result.imported.length,
       removedCount: result.removedCount,
+      duplicateCount: result.duplicateCount,
       totalFound: result.totalFound,
       skippedExisting: result.skippedExisting,
       failedCount: result.failed,

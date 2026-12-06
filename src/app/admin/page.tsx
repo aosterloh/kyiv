@@ -43,6 +43,8 @@ export default function AdminPage() {
 
   const [uploading, setUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
+  const [deduping, setDeduping] = useState(false);
+  const [dedupStatus, setDedupStatus] = useState("");
 
   const loadGallery = useCallback(async () => {
     const res = await fetch("/api/gallery");
@@ -124,12 +126,18 @@ export default function AdminPage() {
       const data = await res.json();
       if (!res.ok) {
         setSharedSyncMessage(`Fehler: ${data.error || "Sync fehlgeschlagen"}`);
-      } else if (data.importedCount === 0 && !data.removedCount) {
+      } else if (
+        data.importedCount === 0 &&
+        !data.removedCount &&
+        !data.duplicateCount
+      ) {
         setSharedSyncMessage("Alles aktuell – keine Änderungen im Album.");
       } else {
         const parts: string[] = [];
         if (data.importedCount > 0) parts.push(`${data.importedCount} hinzugefügt`);
         if (data.removedCount > 0) parts.push(`${data.removedCount} entfernt`);
+        if (data.duplicateCount > 0)
+          parts.push(`${data.duplicateCount} Duplikat(e) übersprungen`);
         setSharedSyncMessage(`Synchronisiert: ${parts.join(", ")}.`);
         await loadGallery();
       }
@@ -157,8 +165,12 @@ export default function AdminPage() {
       if (!res.ok) {
         setUploadStatus(`Fehler: ${data.error || "Upload fehlgeschlagen"}`);
       } else {
+        const dupNote =
+          data.duplicateCount > 0
+            ? ` (${data.duplicateCount} Duplikat${data.duplicateCount === 1 ? "" : "e"} übersprungen)`
+            : "";
         setUploadStatus(
-          `${data.uploadedCount} Foto(s) erfolgreich hochgeladen!`
+          `${data.uploadedCount} Foto(s) hochgeladen${dupNote}!`
         );
         await loadGallery();
       }
@@ -174,6 +186,29 @@ export default function AdminPage() {
     const res = await fetch(`/api/admin/photos/${id}`, { method: "DELETE" });
     if (res.ok) {
       setPhotos((prev) => prev.filter((p) => p.id !== id));
+    }
+  };
+
+  const handleDeduplicate = async () => {
+    setDeduping(true);
+    setDedupStatus("Prüfe auf doppelte Bilder...");
+    try {
+      const res = await fetch("/api/admin/deduplicate", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setDedupStatus(`Fehler: ${data.error || "Prüfung fehlgeschlagen"}`);
+      } else if (data.removedDuplicates === 0) {
+        setDedupStatus("Keine Duplikate gefunden.");
+      } else {
+        setDedupStatus(
+          `${data.removedDuplicates} Duplikat(e) entfernt (${data.remainingPhotos} Fotos verbleiben).`
+        );
+        await loadGallery();
+      }
+    } catch {
+      setDedupStatus("Duplikat-Prüfung fehlgeschlagen.");
+    } finally {
+      setDeduping(false);
     }
   };
 
@@ -375,9 +410,29 @@ export default function AdminPage() {
             {/* 3. Current Photos */}
             {photos.length > 0 && (
               <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-xs">
-                <h2 className="text-base font-bold text-[var(--text-primary)]">
-                  Aktuelle Bilder auf der Webseite ({photos.length})
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-base font-bold text-[var(--text-primary)]">
+                    Aktuelle Bilder auf der Webseite ({photos.length})
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={handleDeduplicate}
+                    disabled={deduping}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[#0057B7] disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${deduping ? "animate-spin" : ""}`}
+                    />
+                    <span>
+                      {deduping ? "Prüfe..." : "Duplikate entfernen"}
+                    </span>
+                  </button>
+                </div>
+                {dedupStatus && (
+                  <p className="mt-2 text-xs font-medium text-[#0057B7] dark:text-[#FFD700]">
+                    {dedupStatus}
+                  </p>
+                )}
 
                 <div className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-5">
                   {photos.map((photo) => (

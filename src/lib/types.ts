@@ -18,6 +18,7 @@ export interface Photo {
   source: "upload" | "google-photos" | "placeholder";
   sourceUrl?: string;
   isPlaceholder?: boolean;
+  dHash?: string;
 }
 
 export interface SyncConfig {
@@ -28,6 +29,7 @@ export interface SyncConfig {
   lastCheckedAt?: string;
   lastImportedCount?: number;
   ignoredSourceUrls?: string[];
+  duplicateSourceUrls?: string[];
 }
 
 export interface GalleryData {

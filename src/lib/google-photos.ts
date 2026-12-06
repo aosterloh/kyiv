@@ -1,3 +1,4 @@
+import { computeDHash, isDuplicateHash } from "./image-hash";
 import { processAndSavePhoto } from "./image-processor";
 import { DEFAULT_SYNC_CONFIG, getStorage } from "./storage";
 import { GalleryData, Photo } from "./types";
@@ -15,7 +16,6 @@ let syncInFlight: Promise<void> | null = null;
 export async function extractGooglePhotosUrls(albumUrl: string): Promise<string[]> {
   let targetUrl = albumUrl;
 
-  // photos.app.goo.gl returns a 302 redirect to photos.google.com/share/... for non-browser UAs
   if (targetUrl.includes("photos.app.goo.gl")) {
     const resolveRes = await fetch(targetUrl, {
       redirect: "manual",
@@ -42,8 +42,6 @@ export async function extractGooglePhotosUrls(albumUrl: string): Promise<string[
   }
 
   const html = await res.text();
-
-  // Match lh3.googleusercontent.com/pw/... URLs embedded in the Google Photos AF_initDataCallback JSON
   const regex = /https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9_-]+/g;
   const matches = html.match(regex) || [];
 
@@ -58,6 +56,7 @@ export async function importGooglePhotosAlbum(
 ): Promise<{
   imported: Photo[];
   removedCount: number;
+  duplicateCount: number;
   totalFound: number;
   skippedExisting: number;
   failed: number;
@@ -73,18 +72,30 @@ export async function importGooglePhotosAlbum(
   const ignoredUrls = new Set(
     options?.includeIgnored ? [] : gallery.syncConfig?.ignoredSourceUrls || []
   );
+  const knownDuplicateUrls = new Set(
+    gallery.syncConfig?.duplicateSourceUrls || []
+  );
 
-  const newUrls = urls.filter((u) => !existingUrls.has(u) && !ignoredUrls.has(u));
+  // Known perceptual hashes across ALL existing photos (both direct uploads & google-photos)
+  const knownHashes: string[] = gallery.photos
+    .map((p) => p.dHash)
+    .filter(Boolean) as string[];
+
+  const newUrls = urls.filter(
+    (u) => !existingUrls.has(u) && !ignoredUrls.has(u) && !knownDuplicateUrls.has(u)
+  );
   const skippedExisting = urls.length - newUrls.length;
 
   const toImport = newUrls.slice(0, maxPhotos);
   const imported: Photo[] = [];
+  const newlyDetectedDuplicateUrls: string[] = [];
+  let duplicateCount = 0;
   let failed = 0;
 
   const batchSize = 5;
   for (let i = 0; i < toImport.length; i += batchSize) {
     const batch = toImport.slice(i, i + batchSize);
-    const results = await Promise.allSettled(
+    const downloaded = await Promise.allSettled(
       batch.map(async (baseUrl, idx) => {
         const downloadUrl = `${baseUrl}=w1800-h1800`;
         const imgRes = await fetch(downloadUrl, {
@@ -93,24 +104,37 @@ export async function importGooglePhotosAlbum(
         if (!imgRes.ok) {
           throw new Error(`HTTP ${imgRes.status}`);
         }
-        const arrayBuf = await imgRes.arrayBuffer();
-        const buffer = Buffer.from(arrayBuf);
+        const buffer = Buffer.from(await imgRes.arrayBuffer());
+        const dHash = await computeDHash(buffer);
+        return { baseUrl, buffer, dHash, idx };
+      })
+    );
+
+    // Check perceptual hashes sequentially within the batch to avoid intra-batch duplicates too
+    for (const r of downloaded) {
+      if (r.status !== "fulfilled") {
+        failed++;
+        continue;
+      }
+      const { baseUrl, buffer, dHash, idx } = r.value;
+      if (isDuplicateHash(dHash, knownHashes)) {
+        duplicateCount++;
+        newlyDetectedDuplicateUrls.push(baseUrl);
+        continue;
+      }
+      try {
         const photoNum = String(gallery.photos.length + i + idx + 1).padStart(3, "0");
         const photo = await processAndSavePhoto(
           buffer,
           albumId,
           `kyiv-paeckchen-${photoNum}.jpg`,
-          "google-photos"
+          "google-photos",
+          dHash
         );
         photo.sourceUrl = baseUrl;
-        return photo;
-      })
-    );
-
-    for (const r of results) {
-      if (r.status === "fulfilled") {
-        imported.push(r.value);
-      } else {
+        knownHashes.push(dHash);
+        imported.push(photo);
+      } catch {
         failed++;
       }
     }
@@ -124,10 +148,18 @@ export async function importGooglePhotosAlbum(
   latestGallery.syncConfig.lastCheckedAt = new Date().toISOString();
   latestGallery.syncConfig.lastImportedCount = imported.length;
 
+  // Keep duplicateSourceUrls pruned to only URLs still present in the album
+  const mergedDupUrls = new Set([
+    ...(latestGallery.syncConfig.duplicateSourceUrls || []).filter((u) =>
+      currentUrlSet.has(u)
+    ),
+    ...newlyDetectedDuplicateUrls,
+  ]);
+  latestGallery.syncConfig.duplicateSourceUrls = Array.from(mergedDupUrls);
+
   let remainingPhotos = latestGallery.photos;
   let removedCount = 0;
 
-  // Remove photos that were previously synced from Google Photos but removed from the album
   if (options?.pruneRemoved !== false) {
     const toRemove = remainingPhotos.filter(
       (p) =>
@@ -149,7 +181,6 @@ export async function importGooglePhotosAlbum(
   }
 
   if (imported.length > 0) {
-    // Automatically remove "coming soon" placeholder photos when real photos arrive!
     const placeholders = remainingPhotos.filter((p) => p.isPlaceholder);
     for (const ph of placeholders) {
       await Promise.all([
@@ -168,17 +199,13 @@ export async function importGooglePhotosAlbum(
   return {
     imported,
     removedCount,
+    duplicateCount,
     totalFound: urls.length,
     skippedExisting,
     failed,
   };
 }
 
-/**
- * Throttled automatic sync check called when visitors load the gallery.
- * If autoSyncEnabled is true and lastCheckedAt is older than 2 minutes,
- * triggers a non-blocking sync against the linked Google Photos album.
- */
 export async function maybeTriggerAutoSync(gallery: GalleryData): Promise<void> {
   const cfg = gallery.syncConfig;
   if (!cfg || !cfg.autoSyncEnabled || !cfg.linkedAlbumUrl) return;

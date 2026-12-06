@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import sharp from "sharp";
+import { computeDHash } from "./image-hash";
 import { getStorage } from "./storage";
 import { Photo } from "./types";
 
@@ -7,7 +8,8 @@ export async function processAndSavePhoto(
   inputBuffer: Buffer,
   albumId: string,
   originalFilename: string,
-  source: "upload" | "google-photos"
+  source: "upload" | "google-photos",
+  precomputedDHash?: string
 ): Promise<Photo> {
   const storage = getStorage();
   const id = crypto.randomUUID();
@@ -15,6 +17,8 @@ export async function processAndSavePhoto(
     .replace(/[^a-zA-Z0-9._-]/g, "_")
     .replace(/\.[^.]+$/, "")
     .slice(0, 60) || "foto";
+
+  const dHash = precomputedDHash || (await computeDHash(inputBuffer));
 
   // Auto-orient from EXIF and generate optimized full-res JPEG (max 2000px)
   const fullSharp = sharp(inputBuffer)
@@ -50,5 +54,6 @@ export async function processAndSavePhoto(
     height: fullInfo.height || 900,
     uploadedAt: new Date().toISOString(),
     source,
+    dHash,
   };
 }
