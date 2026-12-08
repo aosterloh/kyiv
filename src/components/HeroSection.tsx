@@ -45,8 +45,8 @@ export function HeroSection({ realPhotoCount }: HeroSectionProps) {
           <p className="mt-4 text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
             Liebe Münchner Schülerinnen, Schüler, Eltern und Lehrkräfte: Hier
             könnt Ihr die Bilder der persönlichen Übergabe in Kyiv entdecken und
-            vielleicht sogar <strong>„Euer“ Geschenkpapier</strong> in den
-            Händen eines Grundschulkindes wiederfinden.
+            vielleicht sogar Eure Geschenke in den Händen der Grundschulkinder
+            wiederfinden.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -132,7 +132,7 @@ export function HeroSection({ realPhotoCount }: HeroSectionProps) {
             </div>
             <div>
               <div className="text-xl font-bold text-[var(--text-primary)]">
-                20–25 Schulen
+                ~20 Schulen
               </div>
               <div className="text-xs text-[var(--text-secondary)]">
                 Persönliche Übergabe in Kyiv (Kl. 1–4)
