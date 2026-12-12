@@ -39,6 +39,11 @@ const TEAM_MEMBERS: TeamMember[] = [
     bio: "Nelya Maier ist gebürtige Kyiverin und arbeitet seit 2020 als Lehrassistentin an der Balanschule. Da ihre Tochter Marina ebenfalls in Kyiv geboren wurde und sie durch ihre frühere Tätigkeit als Englischlehrerin noch viele persönliche Kontakte zu den dortigen Schulen pflegt, ist es ihr eine Herzensangelegenheit, bei der Weihnachtsinitiative persönlich dabei zu sein.",
     image: "/team/team-7.jpg",
   },
+  {
+    name: "Robert Kluge",
+    bio: "Robert Kluge arbeitet am Deutschen Museum in München und unterstützt unsere Initiative „Weihnachtspost für Kyiv“ tatkräftig bei der Übergabe der Weihnachtsgeschenke an Grundschulkinder vor Ort. Da er Russisch spricht (aber kein Ukrainisch), übersetzt er bei Bedarf – fragt vor jedem Gespräch aber bewusst nach, ob Russisch passt oder Englisch besser ist, was in rund 90 % der Fälle problemlos funktioniert. So sorgt er für eine unkomplizierte und respektvolle Verständigung vor Ort.",
+    image: "/team/team-8.jpg",
+  },
 ];
 
 export default function TeamPage() {
