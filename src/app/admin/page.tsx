@@ -118,7 +118,7 @@ export default function AdminPage() {
         body: JSON.stringify({
           url: syncConfig.linkedAlbumUrl,
           albumId: TARGET_ALBUM_ID,
-          maxPhotos: 500,
+          maxPhotos: 1000,
         }),
       });
       const data = await res.json();
