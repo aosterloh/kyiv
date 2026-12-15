@@ -207,6 +207,13 @@ export async function importGooglePhotosAlbum(
   const storage = getStorage();
   const gallery = await storage.getMetadata();
 
+  // Claim sync window immediately so other Cloud Run instances don't start overlapping syncs
+  if (!gallery.syncConfig) {
+    gallery.syncConfig = structuredClone(DEFAULT_SYNC_CONFIG);
+  }
+  gallery.syncConfig.lastCheckedAt = new Date().toISOString();
+  await storage.saveMetadata(gallery);
+
   const existingUrls = new Set(
     gallery.photos.map((p) => p.sourceUrl).filter(Boolean) as string[]
   );
@@ -345,10 +352,38 @@ export async function importGooglePhotosAlbum(
       ]);
     }
     const nonPlaceholders = remainingPhotos.filter((p) => !p.isPlaceholder);
-    latestGallery.photos = [...imported, ...nonPlaceholders];
+    const existingLatestUrls = new Set(
+      nonPlaceholders.map((p) => p.sourceUrl).filter(Boolean) as string[]
+    );
+    const uniqueNew: Photo[] = [];
+    for (const p of imported) {
+      if (p.sourceUrl && existingLatestUrls.has(p.sourceUrl)) {
+        // Another concurrent sync already saved this exact photo — remove orphan files
+        await Promise.all([
+          storage.deleteFile(p.fullKey),
+          storage.deleteFile(p.thumbKey),
+        ]);
+        continue;
+      }
+      if (p.sourceUrl) existingLatestUrls.add(p.sourceUrl);
+      uniqueNew.push(p);
+    }
+    latestGallery.photos = [...uniqueNew, ...nonPlaceholders];
   } else {
     latestGallery.photos = remainingPhotos;
   }
+
+  // Final defense-in-depth: guarantee no two entries share the exact same sourceUrl
+  const seenUrls = new Set<string>();
+  const dedupedPhotos: Photo[] = [];
+  for (const p of latestGallery.photos) {
+    if (p.sourceUrl) {
+      if (seenUrls.has(p.sourceUrl)) continue;
+      seenUrls.add(p.sourceUrl);
+    }
+    dedupedPhotos.push(p);
+  }
+  latestGallery.photos = dedupedPhotos;
 
   // Keep stored order newest-first by real timestamp
   latestGallery.photos.sort(
