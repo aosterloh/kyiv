@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Download, Heart, Images, Loader2, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowDownUp, Download, Heart, Images, Loader2, Trash2 } from "lucide-react";
 import { Album, Photo } from "@/lib/types";
 import { Lightbox } from "./Lightbox";
 
@@ -15,6 +15,8 @@ interface PhotoGalleryProps {
   onClearLikes: () => void;
 }
 
+const SORT_STORAGE_KEY = "ukraine_paeckchen_sort";
+
 export function PhotoGallery({
   albums,
   photos,
@@ -25,18 +27,48 @@ export function PhotoGallery({
   onClearLikes,
 }: PhotoGalleryProps) {
   const [selectedAlbumId, setSelectedAlbumId] = useState<string>("all");
+  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [downloadingZip, setDownloadingZip] = useState(false);
 
-  const visiblePhotos = photos.filter((photo) => {
-    if (showLikedOnly) {
-      return !photo.isPlaceholder && likedIds.has(photo.id);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SORT_STORAGE_KEY);
+      if (saved === "newest" || saved === "oldest") {
+        setSortOrder(saved);
+      }
+    } catch {
+      // Ignore storage errors
     }
-    if (selectedAlbumId !== "all") {
-      return photo.albumId === selectedAlbumId;
-    }
-    return true;
-  });
+  }, []);
+
+  const handleToggleSort = () => {
+    setSortOrder((prev) => {
+      const next = prev === "newest" ? "oldest" : "newest";
+      try {
+        localStorage.setItem(SORT_STORAGE_KEY, next);
+      } catch {
+        // Ignore
+      }
+      return next;
+    });
+  };
+
+  const visiblePhotos = photos
+    .filter((photo) => {
+      if (showLikedOnly) {
+        return !photo.isPlaceholder && likedIds.has(photo.id);
+      }
+      if (selectedAlbumId !== "all") {
+        return photo.albumId === selectedAlbumId;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const diff =
+        new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime();
+      return sortOrder === "newest" ? diff : -diff;
+    });
 
   const onlyPlaceholderVisible =
     visiblePhotos.length === 1 && Boolean(visiblePhotos[0].isPlaceholder);
@@ -144,6 +176,18 @@ export function PhotoGallery({
                 }`}
               />
               <span>Meine Auswahl ({likedIds.size})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleSort}
+              title="Sortierung wechseln"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:border-[#0057B7] hover:text-[var(--text-primary)]"
+            >
+              <ArrowDownUp className="h-3.5 w-3.5 text-[#0057B7] dark:text-[#FFD700]" />
+              <span>
+                {sortOrder === "newest" ? "Neueste zuerst" : "Älteste zuerst"}
+              </span>
             </button>
           </div>
         )}
