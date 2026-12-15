@@ -13,9 +13,9 @@ export async function POST() {
     const storage = getStorage();
     const gallery = await storage.getMetadata();
 
-    // Ensure every existing photo has a dHash computed
+    // Ensure every existing photo has a 256-bit (64 hex char) dHash computed
     for (const photo of gallery.photos) {
-      if (!photo.dHash) {
+      if (!photo.dHash || photo.dHash.length !== 64) {
         const file = await storage.getFile(photo.thumbKey) || (await storage.getFile(photo.fullKey));
         if (file) {
           photo.dHash = await computeDHash(file.buffer);

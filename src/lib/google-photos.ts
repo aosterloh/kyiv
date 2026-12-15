@@ -51,7 +51,7 @@ export async function extractGooglePhotosUrls(albumUrl: string): Promise<string[
 export async function importGooglePhotosAlbum(
   albumUrl: string,
   albumId: string,
-  maxPhotos = 120,
+  maxPhotos = 500,
   options?: { includeIgnored?: boolean; pruneRemoved?: boolean }
 ): Promise<{
   imported: Photo[];
@@ -217,7 +217,7 @@ export async function maybeTriggerAutoSync(gallery: GalleryData): Promise<void> 
 
   syncInFlight = (async () => {
     try {
-      await importGooglePhotosAlbum(cfg.linkedAlbumUrl, cfg.targetAlbumId, 60);
+      await importGooglePhotosAlbum(cfg.linkedAlbumUrl, cfg.targetAlbumId, 500);
     } catch (err) {
       console.error("Background Google Photos auto-sync error:", err);
     } finally {

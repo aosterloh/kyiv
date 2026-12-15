@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     const albumId =
       typeof body?.albumId === "string" ? body.albumId : "weihnachten-2026";
     const maxPhotos =
-      typeof body?.maxPhotos === "number" ? Math.min(body.maxPhotos, 300) : 120;
+      typeof body?.maxPhotos === "number" ? Math.min(body.maxPhotos, 500) : 500;
     const includeIgnored = Boolean(body?.includeIgnored);
 
     if (!url || !url.startsWith("http")) {

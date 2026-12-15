@@ -43,8 +43,6 @@ export default function AdminPage() {
 
   const [uploading, setUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
-  const [deduping, setDeduping] = useState(false);
-  const [dedupStatus, setDedupStatus] = useState("");
 
   const loadGallery = useCallback(async () => {
     const res = await fetch("/api/gallery");
@@ -120,7 +118,7 @@ export default function AdminPage() {
         body: JSON.stringify({
           url: syncConfig.linkedAlbumUrl,
           albumId: TARGET_ALBUM_ID,
-          maxPhotos: 120,
+          maxPhotos: 500,
         }),
       });
       const data = await res.json();
@@ -186,29 +184,6 @@ export default function AdminPage() {
     const res = await fetch(`/api/admin/photos/${id}`, { method: "DELETE" });
     if (res.ok) {
       setPhotos((prev) => prev.filter((p) => p.id !== id));
-    }
-  };
-
-  const handleDeduplicate = async () => {
-    setDeduping(true);
-    setDedupStatus("Prüfe auf doppelte Bilder...");
-    try {
-      const res = await fetch("/api/admin/deduplicate", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) {
-        setDedupStatus(`Fehler: ${data.error || "Prüfung fehlgeschlagen"}`);
-      } else if (data.removedDuplicates === 0) {
-        setDedupStatus("Keine Duplikate gefunden.");
-      } else {
-        setDedupStatus(
-          `${data.removedDuplicates} Duplikat(e) entfernt (${data.remainingPhotos} Fotos verbleiben).`
-        );
-        await loadGallery();
-      }
-    } catch {
-      setDedupStatus("Duplikat-Prüfung fehlgeschlagen.");
-    } finally {
-      setDeduping(false);
     }
   };
 
@@ -410,29 +385,9 @@ export default function AdminPage() {
             {/* 3. Current Photos */}
             {photos.length > 0 && (
               <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-bold text-[var(--text-primary)]">
-                    Aktuelle Bilder auf der Webseite ({photos.length})
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={handleDeduplicate}
-                    disabled={deduping}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[#0057B7] disabled:opacity-50"
-                  >
-                    <RefreshCw
-                      className={`h-3.5 w-3.5 ${deduping ? "animate-spin" : ""}`}
-                    />
-                    <span>
-                      {deduping ? "Prüfe..." : "Duplikate entfernen"}
-                    </span>
-                  </button>
-                </div>
-                {dedupStatus && (
-                  <p className="mt-2 text-xs font-medium text-[#0057B7] dark:text-[#FFD700]">
-                    {dedupStatus}
-                  </p>
-                )}
+                <h2 className="text-base font-bold text-[var(--text-primary)]">
+                  Aktuelle Bilder auf der Webseite ({photos.length})
+                </h2>
 
                 <div className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-5">
                   {photos.map((photo) => (
